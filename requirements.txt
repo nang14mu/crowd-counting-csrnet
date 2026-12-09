@@ -1,0 +1,12 @@
+torch>=2.2
+torchvision>=0.17
+numpy
+scipy
+opencv-python-headless
+h5py
+pillow
+pyyaml
+optuna
+matplotlib
+pandas
+tqdm

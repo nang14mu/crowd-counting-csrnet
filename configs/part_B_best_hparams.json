@@ -1,0 +1,13 @@
+{
+  "part": "B",
+  "best_val_mae": 82.73268871307373,
+  "best_params": {
+    "lr": 6.358358856676244e-07,
+    "momentum": 0.9420494351134859,
+    "weight_decay": 1.0994335574766187e-05,
+    "crop_ratio": 0.6409729556485984,
+    "batch_size": 1
+  },
+  "n_trials": 4,
+  "epochs_per_trial": 1
+}
