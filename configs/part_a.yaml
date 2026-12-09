@@ -4,14 +4,14 @@
 #  - Adam, NO gradient clipping: the old SGD lr=1e-7 + clip_grad_norm=10 capped
 #    each update at ~1e-6 and the model never learned (val MAE ~372).
 #  - lr=1e-6: with 1e-5 the global count scale swung between epochs (MAE 17-108).
-#  - weight_decay=0 and a small count loss to keep the count scale anchored.
+#  - a small count loss to keep the count scale anchored; weight_decay off.
 part: A
 epochs: 150
 batch_size: 1
 crop_ratio: 0.5
 optimizer: adam
 lr: 1.0e-6  # 1e-5 made the count scale swing (val MAE 17-108 between epochs)
-weight_decay: 0.0  # Adam + L2 decay shrank outputs -> growing under-count (local_v1)
+weight_decay: 0.0  # 1e-4 vs 0 made no measurable difference (local_v1 vs local_v2)
 clip_grad_norm: 0
 count_loss_weight: 0.01  # + 0.01*|sum(pred)-sum(gt)| anchors the count scale
 lr_patience: 10
