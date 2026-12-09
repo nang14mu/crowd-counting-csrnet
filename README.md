@@ -58,6 +58,45 @@ python -m src.evaluate --part B --checkpoint checkpoints/part_B/model_best.pth.t
 So kết quả MAE/MSE với ngưỡng nghiệm thu trong `evals/benchmark_spec.json`
 (Part A: MAE≤68.0/MSE≤115.0, Part B: MAE≤11.5/MSE≤18.0).
 
+## Train lại trên Google Colab
+
+Các run `real_run_*` cũ không học được (val MAE Part A ≈ 372, Part B ≈ 83): cấu
+hình SGD `lr=1e-7` kèm `clip_grad_norm=10` giới hạn mỗi bước cập nhật ở mức
+~1e-6. Cấu hình mới trong `configs/part_{a,b}.yaml` dùng Adam `lr=1e-5`, không
+clip gradient, `batch_size=1`, giảm lr khi MAE val chững lại.
+
+Mở [colab_train.ipynb](colab_train.ipynb) trên Colab (Runtime → T4 GPU) và chạy
+lần lượt các cell: notebook clone repo, tải `tthien/shanghaitech` từ Kaggle (cần
+`kaggle.json`), sinh density map bằng `python -m src.preprocess`, train Part B
+rồi Part A (checkpoint lưu trên Google Drive, tự resume nếu bị ngắt), đánh giá
+trên tập test và tải về file zip `checkpoints/` + `reports/`. Giải nén zip vào
+thư mục dự án là demo dùng được ngay.
+
+`src/preprocess.py` sinh `.h5` theo đúng công thức của `preprocess_dataset.ipynb`
+nhưng nhanh hơn nhiều (mỗi đầu người chỉ cộng một patch Gaussian nhỏ) và bảo
+toàn chính xác số người (sum-pool 8×8).
+
+## Demo đếm người
+
+Giao diện web (Streamlit): tải ảnh lên, chọn model Part A / Part B, xem số
+người ước lượng và heatmap bản đồ mật độ.
+
+```powershell
+python -m pip install streamlit
+streamlit run demo/app.py
+```
+
+Hoặc dùng dòng lệnh cho một ảnh:
+
+```powershell
+python -m src.predict --part A --image path/to/img.jpg --save-overlay overlay.jpg
+```
+
+Demo tự liệt kê mọi `checkpoints/part_{A,B}/<run>/model_best.pth.tar` và mặc
+định chọn run mới nhất (đổi được trong sidebar). Ảnh lớn được thu nhỏ để cạnh dài tối đa
+1024px (chỉnh được trong sidebar / `--max-side`). Part A phù hợp ảnh đám
+đông dày đặc, Part B phù hợp ảnh đường phố thưa hơn.
+
 ## Tối ưu siêu tham số (Optuna)
 
 ```powershell
