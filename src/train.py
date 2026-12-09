@@ -57,6 +57,9 @@ def build_argparser() -> argparse.ArgumentParser:
                    help="epochs with no val MAE improvement before decaying lr "
                         "(ReduceLROnPlateau). 0 disables the scheduler.")
     p.add_argument("--lr-decay-factor", type=float, default=0.5)
+    p.add_argument("--count-loss-weight", type=float, default=0.0,
+                   help="adds w * |sum(pred) - sum(gt)| per image to the pixel loss, "
+                        "anchoring the global count scale (0 disables).")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--print-freq", type=int, default=50)
     p.add_argument("--run-name", type=str, default=None,
@@ -112,7 +115,7 @@ def build_optimizer(model: nn.Module, args: argparse.Namespace):
 
 
 def train_one_epoch(model, loader, optimizer, criterion, device, epoch, print_freq,
-                     clip_grad_norm: float = 0.0) -> float:
+                     clip_grad_norm: float = 0.0, count_loss_weight: float = 0.0) -> float:
     model.train()
     losses = AverageMeter()
     start = time.time()
@@ -130,6 +133,9 @@ def train_one_epoch(model, loader, optimizer, criterion, device, epoch, print_fr
         # sum-reduced Euclidean loss, averaged over the batch so the
         # effective per-sample gradient magnitude is batch-size independent.
         loss = criterion(output, target) / img.size(0)
+        if count_loss_weight > 0:
+            count_err = (output.sum(dim=(1, 2, 3)) - target.sum(dim=(1, 2, 3))).abs().mean()
+            loss = loss + count_loss_weight * count_err
 
         if not torch.isfinite(loss):
             raise RuntimeError(
@@ -233,7 +239,7 @@ def main(args=None):
     for epoch in range(start_epoch, args.epochs):
         train_loss = train_one_epoch(
             model, train_loader, optimizer, criterion, device, epoch, args.print_freq,
-            clip_grad_norm=args.clip_grad_norm,
+            clip_grad_norm=args.clip_grad_norm, count_loss_weight=args.count_loss_weight,
         )
         val_mae, val_mse = validate(model, val_loader, device)
         is_best = val_mae < best_mae
