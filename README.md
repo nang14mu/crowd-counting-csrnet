@@ -122,8 +122,8 @@ python -m src.predict --part A --image path/to/img.jpg --save-overlay overlay.jp
 
 Demo tự liệt kê mọi `checkpoints/part_{A,B}/<run>/model_best.pth.tar`; run nào
 đã chạy `src.evaluate --dump-predictions` (có `test_predictions.json`) được xếp
-trước theo MAE test thấp nhất, nên mặc định là model tốt nhất (đổi được trong
-sidebar). Checkpoint không nằm trong git (quá lớn): lấy `checkpoints/part_A/local_v3/`
+trước theo MAE test thấp nhất, và demo chỉ dùng run đứng đầu (model tốt nhất,
+tên run và MAE test hiện ở sidebar). Checkpoint không nằm trong git (quá lớn): lấy `checkpoints/part_A/local_v3/`
 và `checkpoints/part_B/local_v3/` từ máy đã train. Ảnh lớn được thu nhỏ để cạnh dài tối đa
 1024px (chỉnh được trong sidebar / `--max-side`). Part A phù hợp ảnh đám
 đông dày đặc, Part B phù hợp ảnh đường phố thưa hơn.

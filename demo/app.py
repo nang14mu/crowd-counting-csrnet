@@ -45,10 +45,9 @@ with st.sidebar:
     if not ckpts:
         st.error(f"Chưa có checkpoint trong checkpoints/part_{part}/<run>/model_best.pth.tar")
         st.stop()
-    checkpoint = st.selectbox(
-        "Checkpoint (run)", ckpts,
-        format_func=lambda p: p.parent.name + (f" · MAE test {test_mae(p):.1f}" if test_mae(p) is not None else ""),
-    )
+    checkpoint = ckpts[0]  # best: lowest test MAE (see list_checkpoints)
+    mae = test_mae(checkpoint)
+    st.caption(f"Checkpoint: `{checkpoint.parent.name}`" + (f" · MAE test {mae:.1f}" if mae is not None else ""))
     max_side = st.select_slider(
         "Cạnh dài tối đa (px) khi suy luận",
         options=[512, 768, 1024, 1280, 1600],
