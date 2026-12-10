@@ -16,7 +16,7 @@ from PIL import Image
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.predict import density_overlay, list_checkpoints, load_model, predict
+from src.predict import density_overlay, list_checkpoints, load_model, predict, test_mae
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MODEL_LABELS = {
@@ -45,7 +45,10 @@ with st.sidebar:
     if not ckpts:
         st.error(f"Chưa có checkpoint trong checkpoints/part_{part}/<run>/model_best.pth.tar")
         st.stop()
-    checkpoint = st.selectbox("Checkpoint (run)", ckpts, format_func=lambda p: p.parent.name)
+    checkpoint = st.selectbox(
+        "Checkpoint (run)", ckpts,
+        format_func=lambda p: p.parent.name + (f" · MAE test {test_mae(p):.1f}" if test_mae(p) is not None else ""),
+    )
     max_side = st.select_slider(
         "Cạnh dài tối đa (px) khi suy luận",
         options=[512, 768, 1024, 1280, 1600],

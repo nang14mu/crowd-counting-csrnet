@@ -69,6 +69,9 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("--checkpoint-dir", type=str, default=None)
     p.add_argument("--log-csv", type=str, default=None)
     p.add_argument("--resume", type=str, default=None)
+    p.add_argument("--init-weights", type=str, default=None,
+                   help="start from a checkpoint's model weights only (fresh optimizer, "
+                        "lr and scheduler), e.g. to warm-restart a run whose lr decayed too far")
     p.add_argument("--no-pretrained", action="store_true", help="skip ImageNet VGG16 init")
     p.add_argument("--max-train-images", type=int, default=None, help="subsample for quick runs/HPO")
     p.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
@@ -209,7 +212,10 @@ def main(args=None):
         args.val_json, args.root_dir, train=False, batch_size=1, num_workers=args.workers,
     )
 
-    model = CSRNet(load_vgg_weights=not args.no_pretrained).to(device)
+    model = CSRNet(load_vgg_weights=not args.no_pretrained and not args.init_weights).to(device)
+    if args.init_weights:
+        load_checkpoint(args.init_weights, model, map_location=str(device))
+        print(f"[train] initialized weights from {args.init_weights}")
     optimizer = build_optimizer(model, args)
     criterion = nn.MSELoss(reduction="sum")
     scheduler = None

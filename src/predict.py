@@ -27,11 +27,22 @@ IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+def test_mae(ckpt: Path) -> float | None:
+    """Test MAE stored next to a checkpoint by `src.evaluate --dump-predictions`."""
+    preds = ckpt.parent / "test_predictions.json"
+    if not preds.exists():
+        return None
+    import json
+    return float(json.loads(preds.read_text(encoding="utf-8"))["mae"])
+
+
 def list_checkpoints(part: str) -> list[Path]:
-    """All model_best.pth.tar for a part, newest first (so a freshly trained
-    run placed under checkpoints/part_X/<run-name>/ becomes the default)."""
-    ckpts = (PROJECT_ROOT / "checkpoints" / f"part_{part}").glob("*/model_best.pth.tar")
-    return sorted(ckpts, key=lambda p: p.stat().st_mtime, reverse=True)
+    """All model_best.pth.tar for a part. Runs evaluated on the test set come
+    first, lowest test MAE first; the rest follow, newest first."""
+    ckpts = list((PROJECT_ROOT / "checkpoints" / f"part_{part}").glob("*/model_best.pth.tar"))
+    evaluated = sorted((c for c in ckpts if test_mae(c) is not None), key=test_mae)
+    others = sorted((c for c in ckpts if test_mae(c) is None), key=lambda p: p.stat().st_mtime, reverse=True)
+    return evaluated + others
 
 
 def default_checkpoint(part: str) -> Path:
