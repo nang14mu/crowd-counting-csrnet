@@ -55,7 +55,6 @@ with st.sidebar:
         help="Ảnh lớn hơn sẽ được thu nhỏ để chạy nhanh hơn trên CPU.",
     )
     alpha = st.slider("Độ đậm heatmap", 0.0, 1.0, 0.5, 0.05)
-    st.markdown(f"Thiết bị: `{DEVICE}`")
 
 uploads = st.file_uploader(
     "Chọn một hoặc nhiều ảnh", type=["jpg", "jpeg", "png", "bmp", "webp"], accept_multiple_files=True
