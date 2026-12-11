@@ -6,7 +6,5 @@ opencv-python-headless
 h5py
 pillow
 pyyaml
-optuna
 matplotlib
-pandas
-tqdm
+streamlit

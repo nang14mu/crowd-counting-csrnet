@@ -1,10 +1,3 @@
-"""Inference helpers for CSRNet: load a checkpoint, count people in one image,
-and render the predicted density map as a heatmap overlay.
-
-Usage (CLI):
-    python -m src.predict --checkpoint checkpoints/part_A/real_run_partA_v3/model_best.pth.tar --image path/to/img.jpg
-    python -m src.predict --part B --image path/to/img.jpg --save-overlay out.jpg
-"""
 from __future__ import annotations
 
 import argparse
@@ -21,14 +14,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.model import CSRNet
 from src.utils import load_checkpoint
 
-# Same normalization as src/dataset.py, done in numpy so the demo does not
-# need torchvision/h5py at runtime.
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 def test_mae(ckpt: Path) -> float | None:
-    """Test MAE stored next to a checkpoint by `src.evaluate --dump-predictions`."""
     preds = ckpt.parent / "test_predictions.json"
     if not preds.exists():
         return None
@@ -37,8 +27,6 @@ def test_mae(ckpt: Path) -> float | None:
 
 
 def list_checkpoints(part: str) -> list[Path]:
-    """All model_best.pth.tar for a part. Runs evaluated on the test set come
-    first, lowest test MAE first; the rest follow, newest first."""
     ckpts = list((PROJECT_ROOT / "checkpoints" / f"part_{part}").glob("*/model_best.pth.tar"))
     evaluated = sorted((c for c in ckpts if test_mae(c) is not None), key=test_mae)
     others = sorted((c for c in ckpts if test_mae(c) is None), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -60,8 +48,6 @@ def load_model(checkpoint: str | Path, device: str = "cpu") -> CSRNet:
 
 
 def resize_max_side(img: Image.Image, max_side: int | None) -> Image.Image:
-    """Shrink very large images so CPU inference stays fast. Width/height are
-    rounded to multiples of 8 so the 1/8 density map aligns with the image."""
     w, h = img.size
     scale = 1.0
     if max_side and max(w, h) > max_side:
@@ -75,7 +61,6 @@ def resize_max_side(img: Image.Image, max_side: int | None) -> Image.Image:
 
 @torch.no_grad()
 def predict(model: CSRNet, img: Image.Image, device: str = "cpu", max_side: int | None = 1024):
-    """Return (count, density_map HxW at 1/8 resolution, resized RGB image)."""
     img = resize_max_side(img.convert("RGB"), max_side)
     arr = (np.asarray(img, dtype=np.float32) / 255.0 - IMAGENET_MEAN) / IMAGENET_STD
     x = torch.from_numpy(arr.transpose(2, 0, 1)).unsqueeze(0).to(device)
@@ -84,7 +69,6 @@ def predict(model: CSRNet, img: Image.Image, device: str = "cpu", max_side: int 
 
 
 def density_overlay(img: Image.Image, density: np.ndarray, alpha: float = 0.5) -> np.ndarray:
-    """Blend a JET heatmap of the density map onto the image (RGB uint8)."""
     rgb = np.asarray(img.convert("RGB"))
     h, w = rgb.shape[:2]
     dens = cv2.resize(density, (w, h), interpolation=cv2.INTER_CUBIC)
@@ -114,7 +98,7 @@ def main(args=None):
 
     if args.save_overlay:
         overlay = density_overlay(img, density)
-        Image.fromarray(overlay).save(args.save_overlay)  # PIL handles non-ASCII paths on Windows
+        Image.fromarray(overlay).save(args.save_overlay)
         print(f"[predict] overlay saved to {args.save_overlay}")
 
 

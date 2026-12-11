@@ -1,8 +1,3 @@
-"""Streamlit demo: đếm số người trong đám đông bằng CSRNet.
-
-Chạy:
-    streamlit run demo/app.py
-"""
 from __future__ import annotations
 
 import sys
@@ -45,7 +40,7 @@ with st.sidebar:
     if not ckpts:
         st.error(f"Chưa có checkpoint trong checkpoints/part_{part}/<run>/model_best.pth.tar")
         st.stop()
-    checkpoint = ckpts[0]  # best: lowest test MAE (see list_checkpoints)
+    checkpoint = ckpts[0]
     mae = test_mae(checkpoint)
     st.caption(f"Checkpoint: `{checkpoint.parent.name}`" + (f" · MAE test {mae:.1f}" if mae is not None else ""))
     max_side = st.select_slider(

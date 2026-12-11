@@ -1,15 +1,3 @@
-"""Training script for CSRNet on ShanghaiTech Part A / Part B.
-
-Usage:
-    python -m src.train --part A --epochs 400 --batch-size 1 --lr 1e-7
-    python -m src.train --config configs/part_b.yaml
-
-Implements the gates from evals/eval_criteria.md:
-  - Euclidean (sum-reduced MSE) loss, aborts on NaN/Inf instead of silently
-    continuing with a corrupted run.
-  - model_best.pth.tar checkpoint with {epoch, best_prec1, state_dict,
-    optimizer_state_dict}, plus a rolling checkpoint.pth.tar for resume.
-"""
 from __future__ import annotations
 
 import argparse
@@ -26,7 +14,6 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.dataset import make_dataloader
-from src.experiment_log import log_experiment, render_markdown
 from src.model import CSRNet
 from src.utils import AverageMeter, load_checkpoint, save_checkpoint, set_seed
 
@@ -86,9 +73,6 @@ def load_config(args: argparse.Namespace, parser: argparse.ArgumentParser) -> ar
     defaults = vars(parser.parse_args([]))
     for key, value in cfg.items():
         attr = key.replace("-", "_")
-        # Only apply the YAML value when the CLI didn't explicitly override it
-        # (i.e. the parsed value still matches the parser's bare default),
-        # so `--config x.yaml --epochs 5` lets --epochs win over the YAML.
         if hasattr(args, attr) and getattr(args, attr) == defaults.get(attr):
             setattr(args, attr, value)
     return args
@@ -128,13 +112,9 @@ def train_one_epoch(model, loader, optimizer, criterion, device, epoch, print_fr
 
         output = model(img)
         if output.shape[-2:] != target.shape[-2:]:
-            # Edge rounding mismatch between conv/pool arithmetic and the
-            # cv2.resize(w//8, h//8) used when the .h5 targets were built.
             target = nn.functional.interpolate(
                 target, size=output.shape[-2:], mode="bilinear", align_corners=False
             )
-        # sum-reduced Euclidean loss, averaged over the batch so the
-        # effective per-sample gradient magnitude is batch-size independent.
         loss = criterion(output, target) / img.size(0)
         if count_loss_weight > 0:
             count_err = (output.sum(dim=(1, 2, 3)) - target.sum(dim=(1, 2, 3))).abs().mean()
@@ -224,8 +204,6 @@ def main(args=None):
             optimizer, mode="min", factor=args.lr_decay_factor, patience=args.lr_patience
         )
 
-    # Persist the resolved config next to the checkpoints so each run_name
-    # is independently reproducible (part of the experiment ledger).
     Path(args.checkpoint_dir).mkdir(parents=True, exist_ok=True)
     with open(Path(args.checkpoint_dir) / "resolved_config.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(vars(args), f, sort_keys=False)
@@ -241,7 +219,6 @@ def main(args=None):
             scheduler.load_state_dict(ckpt["scheduler_state_dict"])
         print(f"[train] resumed from {args.resume} at epoch {start_epoch}, best_mae={best_mae:.2f}")
 
-    run_start = time.time()
     for epoch in range(start_epoch, args.epochs):
         train_loss = train_one_epoch(
             model, train_loader, optimizer, criterion, device, epoch, args.print_freq,
@@ -276,27 +253,8 @@ def main(args=None):
             args.checkpoint_dir,
         )
 
-    duration_min = (time.time() - run_start) / 60.0
     print(f"[train] done. best val MAE={best_mae:.2f}. "
           f"checkpoints in {args.checkpoint_dir}")
-
-    log_experiment({
-        "run_type": "train",
-        "part": args.part,
-        "run_name": args.run_name,
-        "optimizer": args.optimizer,
-        "lr": args.lr,
-        "momentum": args.momentum,
-        "weight_decay": args.weight_decay,
-        "batch_size": args.batch_size,
-        "crop_ratio": args.crop_ratio,
-        "epochs_or_trials": args.epochs,
-        "best_val_mae": round(best_mae, 3) if math.isfinite(best_mae) else best_mae,
-        "best_val_mse": round(best_mse, 3) if math.isfinite(best_mse) else best_mse,
-        "checkpoint_or_output": str(Path(args.checkpoint_dir) / "model_best.pth.tar"),
-        "notes": f"duration={duration_min:.1f}min",
-    })
-    render_markdown()
 
     return best_mae
 

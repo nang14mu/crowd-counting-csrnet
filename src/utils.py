@@ -18,7 +18,6 @@ def set_seed(seed: int = 42):
 
 
 class AverageMeter:
-    """Tracks a running mean (per-epoch loss/MAE/MSE accumulation)."""
 
     def __init__(self):
         self.reset()

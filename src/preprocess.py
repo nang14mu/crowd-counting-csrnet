@@ -1,18 +1,3 @@
-"""Generate the 1/8-resolution density maps (.h5) for every image listed in
-the part_{A,B}_{train,val,test}.json manifests.
-
-Same recipe as preprocess_dataset.ipynb (geometry-adaptive Gaussian,
-sigma = 0.1 * (d1 + d2 + d3) for Part A; fixed sigma = 15 for Part B), but:
-  - each head adds a small truncated Gaussian patch instead of filtering the
-    whole image once per head, so Part A takes minutes instead of hours;
-  - the patch is renormalized inside the image, and the 1/8 map is built by
-    8x8 sum-pooling (equivalent to "resize 1/8 then x64"), so sum(density)
-    equals the head count exactly (eval gate: |sum - N| <= 0.05).
-
-Usage:
-    python -m src.preprocess                 # both parts, skip existing .h5
-    python -m src.preprocess --part A --overwrite
-"""
 from __future__ import annotations
 
 import argparse
@@ -64,9 +49,6 @@ def density_map(points: np.ndarray, h: int, w: int, adaptive: bool, fixed_sigma:
 
 
 def sum_pool8(density: np.ndarray) -> np.ndarray:
-    """8x8 sum-pool to (h//8, w//8), matching CSRNet's output size. Mass in the
-    last (h % 8) rows / (w % 8) columns is folded into the border cells so
-    the total count is preserved exactly."""
     h, w = density.shape
     h8, w8 = h // 8, w // 8
     d = density.copy()
@@ -79,7 +61,6 @@ def sum_pool8(density: np.ndarray) -> np.ndarray:
 
 
 def mat_path_for(img_path: Path) -> Path:
-    # Kaggle copies use "ground-truth", the official 2024 Dropbox zip "ground_truth".
     for folder in ("ground-truth", "ground_truth"):
         p = img_path.parent.parent / folder / f"GT_{img_path.stem}.mat"
         if p.exists():

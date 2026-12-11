@@ -1,15 +1,12 @@
-# ShanghaiTech Part B - sparse urban, fixed 1024x768 resolution.
-# local_v3 with this config: best val MAE 10.81 (epoch 63), test MAE 12.71.
-# See part_a.yaml for why each setting was chosen.
 part: B
 epochs: 100
 batch_size: 1
 crop_ratio: 0.5
 optimizer: adam
-lr: 1.0e-6  # 1e-5 made the count scale swing (val MAE 17-108 between epochs)
-weight_decay: 0.0  # 1e-4 vs 0 made no measurable difference (local_v1 vs local_v2)
+lr: 1.0e-6
+weight_decay: 0.0
 clip_grad_norm: 0
-count_loss_weight: 0.01  # + 0.01*|sum(pred)-sum(gt)| anchors the count scale
+count_loss_weight: 0.01
 lr_patience: 10
 lr_decay_factor: 0.5
 workers: 2
