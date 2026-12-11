@@ -1,13 +1,3 @@
-"""CSRNet architecture (Li, Zhang & Chen, CVPR 2018).
-
-Frontend: first 10 conv layers of VGG-16 (up to conv4_3), 3 max-pools -> 1/8
-spatial downsample, initialized from ImageNet pretrained weights.
-Backend: 6 dilated 3x3 convolutions (dilation=2) that enlarge the receptive
-field without further downsampling the feature map.
-Output: 1x1 conv collapsing to a single-channel density map, same spatial
-resolution as the frontend output (H/8, W/8), matching the ground-truth
-density maps produced by the preprocessing pipeline.
-"""
 from __future__ import annotations
 
 import torch
@@ -17,7 +7,7 @@ try:
     from torchvision import models
     from torchvision.models import VGG16_Weights
     _HAS_TORCHVISION = True
-except ImportError:  # pragma: no cover - torchvision always expected at runtime
+except ImportError:
     _HAS_TORCHVISION = False
 
 

@@ -1,9 +1,3 @@
-"""Evaluate a trained CSRNet checkpoint on a test manifest and compare
-against the acceptance targets in evals/benchmark_spec.json.
-
-Usage:
-    python -m src.evaluate --part A --checkpoint checkpoints/part_A/model_best.pth.tar
-"""
 from __future__ import annotations
 
 import argparse
@@ -21,8 +15,7 @@ from src.model import CSRNet
 from src.utils import load_checkpoint
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BENCHMARK_SPEC = PROJECT_ROOT / "evals" / "benchmark_spec.json"
-PART_TO_BENCHMARK_KEY = {"A": "shanghaitech_part_a", "B": "shanghaitech_part_b"}
+TARGETS = {"A": {"target_mae": 68.0, "target_mse": 115.0}, "B": {"target_mae": 11.5, "target_mse": 18.0}}
 
 
 @torch.no_grad()
@@ -62,9 +55,7 @@ def main(args=None):
 
     mae, mse, per_image = run_eval(model, loader, device)
 
-    with open(BENCHMARK_SPEC, "r", encoding="utf-8") as f:
-        spec = json.load(f)
-    target = spec["benchmarks"][PART_TO_BENCHMARK_KEY[args.part]]
+    target = TARGETS[args.part]
 
     print(f"[eval] part={args.part} checkpoint={args.checkpoint} "
           f"(epoch={ckpt.get('epoch', '?')}, train best_prec1={ckpt.get('best_prec1', '?')})")
